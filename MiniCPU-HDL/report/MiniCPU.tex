@@ -1,0 +1,44 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\title{SI100B: A Single-Cycle RISC-V MiniCPU}
+\author{HDL project technical report}
+\date{}
+\begin{document}
+\maketitle
+\section{Design}
+The SpinalHDL core executes seven RV32 integer instructions:
+\texttt{add, sub, addi, lw, sw, beq, bne}.
+The 32-bit PC addresses bytes and advances by four on sequential execution.
+The program ROM uses the word index derived from the PC. Two combinational
+register-file ports read source operands; a rising clock edge commits the
+destination register and next PC. Writes to x0 are suppressed.
+The ALU adds or subtracts modulo $2^{32}$. Branch displacements are
+sign-extended and added to the address of the branch itself.
+\section{Memory and fault handling}
+The data RAM holds 64 words. Loads read combinationally; stores commit on
+the rising edge. Only aligned byte addresses 0 through 252 are valid for
+word accesses. RAM is not cleared on reset. Invalid instructions, invalid
+PCs, misaligned taken branches and invalid data accesses raise the fault
+output and suppress architectural writes. Reset restores the PC and registers.
+\section{Assembler and test program}
+The Python assembler uses two passes. The first records byte addresses of
+labels. The second computes signed branch displacements and emits one
+eight-digit hexadecimal word per line. The HDL generator reads this image
+during elaboration. The demonstration counts down from ten, adds each count
+to a running sum, stores 55 at byte address zero, reloads it, and copies it
+to byte address four. A self-branch holds the final PC at 32.
+\section{Verification and debugging}
+A fixed encoding vector checks the assembler independently of the HDL.
+The supplied SystemVerilog testbench applies reset, executes the demo for
+36 clocks, and checks both RAM words, the final PC and the fault output.
+The distinction between byte addresses and word indexes matters here:
+the RAM inspection port must select index 1 to inspect byte address 4.
+The generated RTL and the board wrapper can be used with a Verilog simulator.
+Both ROM images were generated successfully. A local two-state evaluation of the emitted RTL equations produced PC 32 and words 55,55 for the sum, and PC 52 and words 2,2,1 at indexes 0,62,63 for the second program. The latter exercises subtraction, x0 write protection, signed offsets, boundary access, and both branch directions. Standard SystemVerilog simulation remains pending. Board-specific pin assignments, hardware observations, final OJ requirements
+and actual team contributions must be supplied for the course submission.
+\section{Implementation record}
+The single-cycle design and assembler were developed with AI assistance.
+Team members should record their actual implementation, review, testing
+and presentation work here before submission.
+\end{document}
+
